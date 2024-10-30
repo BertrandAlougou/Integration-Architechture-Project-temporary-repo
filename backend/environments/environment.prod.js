@@ -5,10 +5,10 @@ const environment = {
     db:{
         host: 'iar-mongo.inf.h-brs.de',
         port: 27017,
-        username: 'iarframework',
-        password: 'iarframework!',
-        authSource: 'iarframework',
-        name: 'iarframework'
+        username: 'team_8',
+        password: 'team_8!',
+        authSource: 'team_8',
+        name: 'team_8'
     },
     corsOrigins: [
         'http://iar-frontend.inf.h-brs.de'
