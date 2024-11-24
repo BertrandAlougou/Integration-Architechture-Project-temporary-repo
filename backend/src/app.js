@@ -242,3 +242,193 @@ app.delete('/salesman/:sid/record', async (req, res) => {
         res.status(400).json({error: 'Error deleting Performance Records:', err: err});
     }
 });
+
+//get a specific salesman in the collection
+app.get('/salesman/:sid', async (req, res) => {
+    const { sid } = req.params;
+    if(!sid){
+        return res.status(400).json({error: 'Sid is missing'});
+    }
+
+    try {
+        const db = req.app.get('db');
+        const collection = await db.collection('salesman');
+
+        const salesman = await collection.findOne({ sid });
+        if(!salesman){
+            return res.status(400).json({error: `Salesman with sid ${sid} not found.`});
+        }
+
+        res.status(200).json(salesman)
+
+    } catch(err) {
+        console.log(err);
+        res.status(400).json({error: 'Error getting Salesman:', err: err});
+    }
+});
+
+// get all salesman from the collection
+app.get('/salesmen', async (req, res) => {
+
+    try {
+        const db = req.app.get('db');
+        const collection = await db.collection('salesman');
+
+        const salesmen = await collection.find({}).toArray();
+
+        if(!salesmen){
+            return res.status(400).json({error: 'No Salesmen in the collection.'});
+        }
+
+        res.status(200).json(salesmen);
+    } catch (err) {
+        console.log(err);
+        res.status(400).json({error: 'Error getting Salesmen:', err: err});
+    }
+});
+
+//get all Performance Records of a specific salesman
+app.get('/salesman/:sid/record', async (req, res) => {
+    const { sid } = req.params;
+    if(!sid){
+        return res.status(400).json({error: 'Sid is missing'});
+    }
+
+    try {
+        const db = req.app.get('db');
+        const collection = await db.collection('salesman');
+
+        const salesman = await collection.findOne({ sid });
+        if(!salesman){
+            return res.status(400).json({error: `Salesman with sid ${sid} not found`});
+        }
+
+        if(!salesman.performanceRecords){
+            return res.status(400).json({error: `Salesman with sid ${sid} has no Performance Records.`});
+        }
+
+        res.status(200).json(salesman.performanceRecords);
+    } catch(err) {
+        res.status(400).json({error: 'Error getting PerformanceRecord:', err: err});
+    }
+});
+
+//get a specific record of a specific salesman
+app.get('/salesman/:sid/record/:year', async (req, res) => {
+    const { sid, year } = req.params;
+    if(!sid || !year){
+        return res.status(400).json({error: 'Parameter is missing'});
+    }
+
+    try {
+        const db = req.app.get('db');
+        const collection = await db.collection('salesman');
+
+        const salesman = await collection.findOne({ sid });
+        if(!salesman){
+            return res.status(400).json({error: 'Salesman with sid ${sid} not found.'});
+        }
+
+        const record = salesman.performanceRecords.find(record => record.year === year);
+        if(!record){
+            return res.status(400).json({error: `Salesman with sid ${sid} has no record of year: ${year}`});
+        }
+
+        res.status(200).json(record);
+
+    } catch (err) {
+        res.status(400).json({error: 'Error getting Performance Record:', err: err});
+    }
+});
+
+//Update a salesman
+app.patch('/salesman/:sid', async (req, res) => {
+    const { sid } = req.params;
+    const { firstname, lastname } = req.body;
+
+    if(!sid){
+        return res.status(400).json({error: 'Sid is missing'});
+    }
+
+    const update = {};
+    if(firstname) update.firstname = firstname;
+    if(lastname) update.lastname = lastname;
+
+    try{
+        const db = req.app.get('db');
+        const collection = await db.collection('salesman');
+
+        const salesman = await collection.findOne({ sid });
+        if(!salesman){
+            return res.status(400).json({error: `Salesman with sid ${sid} not found.`});
+        }
+
+        const newFirstname = firstname !== '' ? firstname : salesman.firstname;
+        const newLastname = lastname !== '' ? lastname : salesman.lastname;
+
+
+        collection.updateOne(
+            {sid},
+            { $set:
+                    {
+                        firstname: newFirstname,
+                        lastname: newLastname
+                    }
+            }
+        );
+
+        res.status(200).json({message: `Salesman with sid ${sid} updated successfully`});
+    }catch (err) {
+        console.log(err);
+        res.status(400).json({error: 'Error updating Salesman:', err: err});
+    }
+});
+
+//update a specific Performance record of a specific Salesman
+app.patch('/salesman/:sid/record/:year', async (req, res) => {
+    const { sid, year } = req.params;
+    const { leadership, openness, behaviour,
+            attitude, communication, integrity} = req.body;
+
+    try {
+        const db = req.app.get('db');
+        const collection = db.collection('salesman');
+
+        const salesman = await collection.findOne({ sid });
+        if(!salesman){
+            return res.status(400).json({error: `Salesman with sid ${sid} not found.`});
+        }
+
+        const record = salesman.performanceRecords.findIndex(record => record.year === year);
+        if(!record){
+            return res.status(400).json({error: `Salesman with sid ${sid} has no Performance Record of year: ${year}.`});
+        }
+
+        const newLeadership = leadership !== null ? leadership : salesman.performanceRecords.leadership;
+        const newOpenness = openness !== null ? openness : salesman.performanceRecords.openness;
+        const newBehaviour = behaviour !== null ? behaviour : salesman.performanceRecords.behaviour;
+        const newAttitude = attitude !== null ? attitude : salesman.performanceRecords.attitude;
+        const newCommunication = communication !== null ? communication : salesman.performanceRecords.communication;
+        const newIntegrity = integrity !== null ? integrity : salesman.performanceRecords.integrity;
+
+        collection.updateOne(
+            {sid: sid, "performanceRecords.year" : year},
+            {$set: {
+                    "performanceRecords.$.leadership": newLeadership,
+                    "performanceRecords.$.openness": newOpenness,
+                    "performanceRecords.$.behaviour": newBehaviour,
+                    "performanceRecords.$.attitude": newAttitude,
+                    "performanceRecords.$.communication": newCommunication,
+                    "performanceRecords.$.integrity": newIntegrity
+                }
+            }
+        );
+
+        res.status(200).json({
+            message: `Performance Record of salesman with sid ${sid} and year ${year} updated successfully`
+        });
+    } catch(err) {
+        console.log(err);
+        res.status(400).json({error: 'Error updating Performance Record'});
+    }
+});
