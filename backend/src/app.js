@@ -363,8 +363,8 @@ app.patch('/salesman/:sid', async (req, res) => {
             return res.status(400).json({error: `Salesman with sid ${sid} not found.`});
         }
 
-        const newFirstname = firstname !== '' ? firstname : salesman.firstname;
-        const newLastname = lastname !== '' ? lastname : salesman.lastname;
+        const newFirstname = firstname !== '' && firstname !== undefined ? firstname : salesman.firstname;
+        const newLastname = lastname !== '' && lastname !== undefined ? lastname : salesman.lastname;
 
 
         collection.updateOne(
@@ -400,16 +400,17 @@ app.patch('/salesman/:sid/record/:year', async (req, res) => {
         }
 
         const record = salesman.performanceRecords.findIndex(record => record.year === year);
-        if(!record){
+        console.log(record);
+        if(record === -1){
             return res.status(400).json({error: `Salesman with sid ${sid} has no Performance Record of year: ${year}.`});
         }
 
-        const newLeadership = leadership !== null ? leadership : salesman.performanceRecords.leadership;
-        const newOpenness = openness !== null ? openness : salesman.performanceRecords.openness;
-        const newBehaviour = behaviour !== null ? behaviour : salesman.performanceRecords.behaviour;
-        const newAttitude = attitude !== null ? attitude : salesman.performanceRecords.attitude;
-        const newCommunication = communication !== null ? communication : salesman.performanceRecords.communication;
-        const newIntegrity = integrity !== null ? integrity : salesman.performanceRecords.integrity;
+        const newLeadership = leadership !== '' && leadership !== undefined ? leadership : salesman.performanceRecords.leadership;
+        const newOpenness = openness !== '' && openness !== undefined ? openness : salesman.performanceRecords.openness;
+        const newBehaviour = behaviour !== '' && behaviour !== undefined ? behaviour : salesman.performanceRecords.behaviour;
+        const newAttitude = attitude !== '' && attitude !== undefined ? attitude : salesman.performanceRecords.attitude;
+        const newCommunication = communication !== '' && communication !== undefined ? communication : salesman.performanceRecords.communication;
+        const newIntegrity = integrity !== '' && integrity !== undefined ? integrity : salesman.performanceRecords.integrity;
 
         collection.updateOne(
             {sid: sid, "performanceRecords.year" : year},
