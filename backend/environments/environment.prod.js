@@ -11,7 +11,9 @@ const environment = {
         authSource: 'team_8',
         name: 'team_8',
     },
-    corsOrigins: ['http://iar-frontend.inf.h-brs.de'],
+    corsOrigins: [
+        'https://iar-frontend.inf.h-brs.de'
+    ],
     tenants: {
         team_8: {
             users: [

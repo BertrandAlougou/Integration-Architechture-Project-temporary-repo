@@ -13,10 +13,15 @@ const swaggerJsdoc = require('swagger-jsdoc');
 
 // Load environment configuration
 let environment;
-if (process.env.NODE_ENV === 'development') {
+try{
+    if (process.env.NODE_ENV === 'development') {
     environment = require('../environments/environment.js').default;
 } else {
     environment = require('../environments/environment.prod.js').default;
+}
+    console.log(environment);
+}catch (e) {
+    console.log(`Error: ${e}`);
 }
 
 app.set('environment', environment);
@@ -337,8 +342,5 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocs));
 
 // Your API routes go here
 
-app.listen(port, () => {
-    console.log(`Server running on http://localhost:${port}`);
-});
 
 

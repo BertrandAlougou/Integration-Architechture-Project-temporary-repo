@@ -35,10 +35,10 @@ exports.getSelf = async function(req, res){
  *                   team:
  *                     type: string
  */
-app.get('/users', (req, res) => {
+/*app.get('/users', (req, res) => {
     const users = [
         { id: 1, username: 'fahlen', firstName: 'Jason', lastName: 'Fahlen', team: 'Team 8' },
         { id: 2, username: 'alougou_ngasse', firstName: 'Jean Bertrand', lastName: 'Alougou Ngasse', team: 'Team 8' },
     ];
     res.json(users);
-});
+});*/

@@ -2,7 +2,7 @@
 
 const axios = require('axios');
 const qs = require('querystring');
-const { apiBaseUrl, oauthCredentials } = require('../../environments/environment');
+const { apiBaseUrl, oauthCredentials } = require('../../environments/base.js');
 
 // Function to get access token
 const getAccessToken = async (username, password) => {
