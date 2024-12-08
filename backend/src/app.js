@@ -304,15 +304,26 @@ app.get('/salesman/:sid/records', async (req, res) => {
     }
 });
 
+const {getAccessToken, storeBonusSalary} = require('./apis/orange-hrm-api')
+const user = require("./models/User");
+const users = require("./data/users");
+
+app.post('/bonus/:sid/:year/:value', async (req, res) => {
+    const { sid,year,value } = req.params;
+    const accessToken = await getAccessToken(users[1].username, users[1].password);
+
+    const bonusSalary = await storeBonusSalary(sid,year,value,accessToken);
+    res.status(200).json({bonusSalary});
+})
+
 
 // Invoke service to process the users
-const { processUsers } = require('./services/orange-hrm-service');
+/*const { processUsers } = require('./services/orange-hrm-service');
 
 const start = async () => {
     await processUsers();
-};
+};*/
 
-start();
 
 
 
