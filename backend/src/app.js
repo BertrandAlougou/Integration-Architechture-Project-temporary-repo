@@ -308,12 +308,21 @@ const {getAccessToken, storeBonusSalary} = require('./apis/orange-hrm-api')
 const user = require("./models/User");
 const users = require("./data/users");
 
+// directly store a bonus for a specific salesman
 app.post('/bonus/:sid/:year/:value', async (req, res) => {
     const { sid,year,value } = req.params;
     const accessToken = await getAccessToken(users[1].username, users[1].password);
 
     const bonusSalary = await storeBonusSalary(sid,year,value,accessToken);
     res.status(200).json({bonusSalary});
+});
+
+const {getAllAccounts} = require('./apis/open-crx-api');
+
+// get the salesman and accounts from OpenCRX
+app.get('/openCRX/data', async (req, res) => {
+    const accounts = await getAllAccounts();
+    res.status(200).json({accounts});
 })
 
 
