@@ -1,3 +1,5 @@
+
+
 /**
  * marks user's session as authenticated
  * @param session current session
@@ -15,7 +17,7 @@ exports.authenticate = function (session, user){
  * @return {boolean} true if user is authenticated
  */
 exports.isAuthenticated = function (session){
-    return session.authenticated ? true : false;
+    return !!session.authenticated;
 }
 
 /**
@@ -27,3 +29,4 @@ exports.deAuthenticate = function (session){
     session.user = undefined;
     session = null;
 }
+

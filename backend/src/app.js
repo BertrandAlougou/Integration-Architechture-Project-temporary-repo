@@ -1,87 +1,88 @@
-/*
-    This file acts as the entrypoint for node.js
- */
-
+// Required modules
 const express = require('express');
 const cookieSession = require('cookie-session');
-
 const multer = require('multer');
 const upload = multer();
 const app = express();
 const crypto = require('crypto');
 const cors = require('cors');
-
 const mongodb = require('mongodb');
 const MongoClient = mongodb.MongoClient;
+const swaggerUi = require('swagger-ui-express');
+const swaggerJsdoc = require('swagger-jsdoc');
 
+// Load environment configuration
 let environment;
-if(process.env.NODE_ENV === 'development'){
+if (process.env.NODE_ENV === 'development') {
     environment = require('../environments/environment.js').default;
-}else{
+} else {
     environment = require('../environments/environment.prod.js').default;
 }
 
 app.set('environment', environment);
 
-app.use(express.json()); //adds support for json encoded bodies
-app.use(express.urlencoded({extended: true})); //adds support url encoded bodies
-app.use(upload.array()); //adds support multipart/form-data bodies
-
+// Middleware setup
+app.use(express.json()); // Parses JSON bodies
+app.use(express.urlencoded({ extended: true })); // Parses URL-encoded bodies
+app.use(upload.array()); // Parses multipart form-data
 app.use(cookieSession({
     secret: crypto.randomBytes(32).toString('hex'),
     sameSite: false,
     secure: false,
     httpOnly: false
 }));
-
 app.use(cors({
     origin: environment.corsOrigins,
     credentials: true
 }));
 
-const apiRouter = require('./routes/api-routes'); //get api-router from routes/api
-app.use('/api', apiRouter); //mount api-router at path "/api"
-// !!!! attention all middlewares, mounted after the router wont be called for any requests
+// API routes
+const apiRouter = require('./routes/api-routes');
+app.use('/api', apiRouter); // Use the apiRouter for /api path
 
-//preparing database credentials for establishing the connection:
+// Prepare database credentials
 let db_credentials = '';
-if(environment.db.username){
-    db_credentials = environment.db.username+':'+environment.db.password+'@';
+if (environment.db.username) {
+    db_credentials = environment.db.username + ':' + environment.db.password + '@';
 }
 
-MongoClient.connect('mongodb://' + db_credentials + environment.db.host + ':' + environment.db.port + '/?authSource='+environment.db.authSource).then(async dbo =>{ //connect to MongoDb
-
+// MongoDB connection setup
+MongoClient.connect('mongodb://' + db_credentials + environment.db.host + ':' + environment.db.port + '/?authSource=' + environment.db.authSource).then(async dbo => {
     const db = dbo.db(environment.db.name);
-    await initDb(db); //run initialization function
-    app.set('db',db); //register database in the express app
+    await initDb(db); // Run initialization function
+    app.set('db', db); // Register database in the app
 
-    app.listen(environment.port, () => { //start webserver, after database-connection was established
+    // Start the web server
+    app.listen(environment.port, () => {
         console.log('Webserver started.');
     });
 });
 
-async function initDb(db){
-    if(await db.collection('users').count() < 1){ //if no user exists create admin user
+// Database initialization
+async function initDb(db) {
+    if (await db.collection('users').count() < 1) {
         const userService = require('./services/user-service');
         const User = require("./models/User");
 
         const adminPassword = environment.defaultAdminPassword;
         await userService.add(db, new User('admin', '', 'admin', '', adminPassword, true));
 
-        console.log('created admin user with password: '+adminPassword);
+        console.log('Created admin user with password: ' + adminPassword);
     }
 }
 
+// Salesman Routes
+
 // Create a salesman with given sid
 app.post('/salesman/:sid', async (req, res) => {
-    const {sid} = req.params;
-    const {firstname,lastname} = req.body;
+    const { sid } = req.params;
+    const { firstname, lastname } = req.body;
 
-    if(!firstname || !lastname || !sid) {
-        return res.status(400).json({error: 'firstname, lastname, and sid are required.'});
+    if (!firstname || !lastname || !sid) {
+        return res.status(400).json({ error: 'firstname, lastname, and sid are required.' });
     }
 
-    try{
+    try {
         const db = req.app.get('db');
         const collection = await db.collection('salesman');
 
@@ -101,61 +102,57 @@ app.post('/salesman/:sid', async (req, res) => {
             message: `Salesman with sid ${sid} inserted successfully`,
             sid: sid
         });
-    }catch(err){
-        res.status(400).json({
-
-        })
+    } catch (err) {
         console.error('Error inserting salesman:', err);
+        res.status(400).json({ error: 'Error inserting salesman' });
     }
 });
 
-// Create a performance Record and add it to a given salesman via sid
+// Create a performance record and add it to a given salesman via sid
 app.post('/salesman/:sid/record', async (req, res) => {
     const { sid } = req.params;
-    const { year, leadership, openness, behaviour,
-        attitude, communication, integrity } = req.body;
+    const { year, leadership, openness, behaviour, attitude, communication, integrity } = req.body;
 
-    if(!sid || !year || !leadership || !openness ||
-        !behaviour || !attitude || !communication || !integrity){
+    if (!sid || !year || !leadership || !openness || !behaviour || !attitude || !communication || !integrity) {
         return res.status(400).json({ error: 'Parameter is missing' });
     }
 
-    const record = {year, leadership, openness, behaviour,
-        attitude, communication, integrity};
+    const record = { year, leadership, openness, behaviour, attitude, communication, integrity };
 
-    try{
+    try {
         const db = req.app.get('db');
         const collection = await db.collection('salesman');
         const salesman = await collection.findOne({ sid });
 
         const duplicateRecord = salesman.performanceRecords.find(record => record.year === year);
         if (duplicateRecord) {
-            return res.status(409).json({ error: `Performance record for year ${year} already exists.` }); // 409 Conflict
+            return res.status(409).json({ error: `Performance record for year ${year} already exists.` });
         }
 
         if (!salesman) {
-            return res.status(404).json({ error: 'Salesman with the given sid not found.' }); // 404 Not Found
+            return res.status(404).json({ error: 'Salesman with the given sid not found.' });
         }
 
         await collection.updateOne(
-            {sid},
-            {$push: {performanceRecords: record}}
+            { sid },
+            { $push: { performanceRecords: record } }
         );
 
         res.status(200).json({
             message: `Performance Record added to Salesman with sid ${sid} successfully`
         });
 
-    }catch (err) {
-        res.status(400).json({error: 'Error inserting performance Record:', err: err});
+    } catch (err) {
+        console.error('Error inserting performance record:', err);
+        res.status(400).json({ error: 'Error inserting performance record' });
     }
 });
 
-// delete a salesman by sid
+// Delete a salesman by sid
 app.delete('/salesman/:sid', async (req, res) => {
     const { sid } = req.params;
 
-    if(!sid){
+    if (!sid) {
         return res.status(400).json({
             error: 'Sid is missing'
         });
@@ -165,26 +162,26 @@ app.delete('/salesman/:sid', async (req, res) => {
         const db = req.app.get('db');
         const collection = await db.collection('salesman');
 
-        if(!collection.findOne({ sid })){
-           return res.status(400).json({error: `Salesman with sid ${sid} not found.`});
+        if (!(await collection.findOne({ sid }))) {
+            return res.status(400).json({ error: `Salesman with sid ${sid} not found.` });
         }
 
-        await collection.deleteOne({sid});
+        await collection.deleteOne({ sid });
         res.status(200).json({
             message: `Salesman with sid ${sid} deleted successfully`
-        })
+        });
 
-    } catch(err) {
-        res.status(400).json({error: 'Error deleting Salesman:', err: err});
+    } catch (err) {
+        res.status(400).json({ error: 'Error deleting salesman' });
     }
 });
 
-//delete a specific Performance Record by year from a specific Salesman
+// Delete a specific performance record by year from a specific salesman
 app.delete('/salesman/:sid/record/:year', async (req, res) => {
-    const {sid, year} = req.params;
+    const { sid, year } = req.params;
 
-    if(!sid || !year){
-        return res.status(400).json({error: 'Parameter is missing'});
+    if (!sid || !year) {
+        return res.status(400).json({ error: 'Parameter is missing' });
     }
 
     try {
@@ -192,62 +189,62 @@ app.delete('/salesman/:sid/record/:year', async (req, res) => {
         const collection = await db.collection('salesman');
 
         const salesman = await collection.findOne({ sid });
-        if(!salesman){
-            return res.status(400).json({error: `Salesman with sid ${sid} not found.`});
+        if (!salesman) {
+            return res.status(400).json({ error: `Salesman with sid ${sid} not found.` });
         }
 
-        const record = await salesman.performanceRecords.find(record => record.year === year);
+        const record = salesman.performanceRecords.find(record => record.year === year);
         if (!record) {
-            return res.status(400).json({error: `Performance Record of Salesman with sid ${sid} for year ${year} not found.`});
+            return res.status(400).json({ error: `Performance record of salesman with sid ${sid} for year ${year} not found.` });
         }
 
         await collection.updateOne(
-            {sid},
-            { $pull: {performanceRecords: {year} } }
+            { sid },
+            { $pull: { performanceRecords: { year } } }
         );
 
-        res.status(200).json({message: `Performance Record of Salesman with sid ${sid} and year ${year} deleted successfully`});
-    } catch(err){
-        res.status(400).json({error: 'Error deleting Performance Record:', err: err});
+        res.status(200).json({ message: `Performance record of salesman with sid ${sid} and year ${year} deleted successfully` });
+    } catch (err) {
+        res.status(400).json({ error: 'Error deleting performance record' });
     }
 });
 
-//delete all Performance Records of a salesman
+// Delete all performance records of a salesman
 app.delete('/salesman/:sid/record', async (req, res) => {
     const { sid } = req.params;
-    if(!sid){
+    if (!sid) {
         return res.status(400).json({
             error: 'Sid is missing'
         });
     }
 
-    try{
+    try {
         const db = req.app.get('db');
         const collection = await db.collection('salesman');
 
         const salesman = await collection.findOne({ sid });
-        if(!salesman){
-            return res.status(400).json({error: `Salesman with sid ${sid} not found.`});
+        if (!salesman) {
+            return res.status(400).json({ error: `Salesman with sid ${sid} not found.` });
         }
 
         await collection.updateOne(
-            {sid},
-            {$set: {performanceRecords: [] } }
+            { sid },
+            { $set: { performanceRecords: [] } }
         );
 
         res.status(200).json({
-            message: `All Performance Records of Salesman with sid ${sid} deleted successfully`
+            message: `All performance records of salesman with sid ${sid} deleted successfully`
         });
-    }catch (err) {
-        res.status(400).json({error: 'Error deleting Performance Records:', err: err});
+    } catch (err) {
+        res.status(400).json({ error: 'Error deleting performance records' });
     }
 });
 
-//get a specific salesman in the collection
+// Get a specific salesman by sid
 app.get('/salesman/:sid', async (req, res) => {
     const { sid } = req.params;
-    if(!sid){
-        return res.status(400).json({error: 'Sid is missing'});
+    if (!sid) {
+        return res.status(400).json({ error: 'Sid is missing' });
     }
 
     try {
@@ -255,181 +252,93 @@ app.get('/salesman/:sid', async (req, res) => {
         const collection = await db.collection('salesman');
 
         const salesman = await collection.findOne({ sid });
-        if(!salesman){
-            return res.status(400).json({error: `Salesman with sid ${sid} not found.`});
+        if (!salesman) {
+            return res.status(400).json({ error: `Salesman with sid ${sid} not found.` });
         }
 
-        res.status(200).json(salesman)
-
-    } catch(err) {
-        console.log(err);
-        res.status(400).json({error: 'Error getting Salesman:', err: err});
+        res.status(200).json(salesman);
+    } catch (err) {
+        res.status(400).json({ error: 'Error getting salesman' });
     }
 });
 
-// get all salesman from the collection
+// Get all salesmen
 app.get('/salesmen', async (req, res) => {
-
     try {
         const db = req.app.get('db');
         const collection = await db.collection('salesman');
 
         const salesmen = await collection.find({}).toArray();
 
-        if(!salesmen){
-            return res.status(400).json({error: 'No Salesmen in the collection.'});
+        if (!salesmen || salesmen.length === 0) {
+            return res.status(400).json({ error: 'No salesmen in the collection.' });
         }
 
         res.status(200).json(salesmen);
     } catch (err) {
-        console.log(err);
-        res.status(400).json({error: 'Error getting Salesmen:', err: err});
+        res.status(400).json({ error: 'Error getting salesmen' });
     }
 });
 
-//get all Performance Records of a specific salesman
-app.get('/salesman/:sid/record', async (req, res) => {
+// Get all performance records of a specific salesman
+app.get('/salesman/:sid/records', async (req, res) => {
     const { sid } = req.params;
-    if(!sid){
-        return res.status(400).json({error: 'Sid is missing'});
-    }
 
     try {
         const db = req.app.get('db');
         const collection = await db.collection('salesman');
 
         const salesman = await collection.findOne({ sid });
-        if(!salesman){
-            return res.status(400).json({error: `Salesman with sid ${sid} not found`});
-        }
-
-        if(!salesman.performanceRecords){
-            return res.status(400).json({error: `Salesman with sid ${sid} has no Performance Records.`});
+        if (!salesman) {
+            return res.status(400).json({ error: `Salesman with sid ${sid} not found.` });
         }
 
         res.status(200).json(salesman.performanceRecords);
-    } catch(err) {
-        res.status(400).json({error: 'Error getting PerformanceRecord:', err: err});
-    }
-});
-
-//get a specific record of a specific salesman
-app.get('/salesman/:sid/record/:year', async (req, res) => {
-    const { sid, year } = req.params;
-    if(!sid || !year){
-        return res.status(400).json({error: 'Parameter is missing'});
-    }
-
-    try {
-        const db = req.app.get('db');
-        const collection = await db.collection('salesman');
-
-        const salesman = await collection.findOne({ sid });
-        if(!salesman){
-            return res.status(400).json({error: 'Salesman with sid ${sid} not found.'});
-        }
-
-        const record = salesman.performanceRecords.find(record => record.year === year);
-        if(!record){
-            return res.status(400).json({error: `Salesman with sid ${sid} has no record of year: ${year}`});
-        }
-
-        res.status(200).json(record);
-
     } catch (err) {
-        res.status(400).json({error: 'Error getting Performance Record:', err: err});
+        res.status(400).json({ error: 'Error getting performance records' });
     }
 });
 
-//Update a salesman
-app.patch('/salesman/:sid', async (req, res) => {
-    const { sid } = req.params;
-    const { firstname, lastname } = req.body;
 
-    if(!sid){
-        return res.status(400).json({error: 'Sid is missing'});
-    }
+// Invoke service to process the users
+const { processUsers } = require('./services/orange-hrm-service');
 
-    const update = {};
-    if(firstname) update.firstname = firstname;
-    if(lastname) update.lastname = lastname;
+const start = async () => {
+    await processUsers();
+};
 
-    try{
-        const db = req.app.get('db');
-        const collection = await db.collection('salesman');
-
-        const salesman = await collection.findOne({ sid });
-        if(!salesman){
-            return res.status(400).json({error: `Salesman with sid ${sid} not found.`});
-        }
-
-        const newFirstname = firstname !== '' && firstname !== undefined ? firstname : salesman.firstname;
-        const newLastname = lastname !== '' && lastname !== undefined ? lastname : salesman.lastname;
+start();
 
 
-        collection.updateOne(
-            {sid},
-            { $set:
-                    {
-                        firstname: newFirstname,
-                        lastname: newLastname
-                    }
-            }
-        );
 
-        res.status(200).json({message: `Salesman with sid ${sid} updated successfully`});
-    }catch (err) {
-        console.log(err);
-        res.status(400).json({error: 'Error updating Salesman:', err: err});
-    }
+
+// Swagger configuration
+const swaggerOptions = {
+    swaggerDefinition: {
+        info: {
+            title: 'API Documentation',
+            version: '1.0.0',
+            description: 'API for handling HRM system interactions',
+        },
+        servers: [
+            {
+                url: 'http://localhost:3000',
+            },
+        ],
+    },
+    apis: ['./src/routes/*.js'], // Path to the API routes (you can adjust this)
+};
+
+// Initialize Swagger documentation
+const swaggerDocs = swaggerJsdoc(swaggerOptions);
+
+// Serve Swagger UI at /api-docs
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocs));
+
+// Your API routes go here
+
+app.listen(port, () => {
+    console.log(`Server running on http://localhost:${port}`);
 });
 
-//update a specific Performance record of a specific Salesman
-app.patch('/salesman/:sid/record/:year', async (req, res) => {
-    const { sid, year } = req.params;
-    const { leadership, openness, behaviour,
-            attitude, communication, integrity} = req.body;
 
-    try {
-        const db = req.app.get('db');
-        const collection = db.collection('salesman');
-
-        const salesman = await collection.findOne({ sid });
-        if(!salesman){
-            return res.status(400).json({error: `Salesman with sid ${sid} not found.`});
-        }
-
-        const record = salesman.performanceRecords.findIndex(record => record.year === year);
-        console.log(record);
-        if(record === -1){
-            return res.status(400).json({error: `Salesman with sid ${sid} has no Performance Record of year: ${year}.`});
-        }
-
-        const newLeadership = leadership !== '' && leadership !== undefined ? leadership : salesman.performanceRecords.leadership;
-        const newOpenness = openness !== '' && openness !== undefined ? openness : salesman.performanceRecords.openness;
-        const newBehaviour = behaviour !== '' && behaviour !== undefined ? behaviour : salesman.performanceRecords.behaviour;
-        const newAttitude = attitude !== '' && attitude !== undefined ? attitude : salesman.performanceRecords.attitude;
-        const newCommunication = communication !== '' && communication !== undefined ? communication : salesman.performanceRecords.communication;
-        const newIntegrity = integrity !== '' && integrity !== undefined ? integrity : salesman.performanceRecords.integrity;
-
-        collection.updateOne(
-            {sid: sid, "performanceRecords.year" : year},
-            {$set: {
-                    "performanceRecords.$.leadership": newLeadership,
-                    "performanceRecords.$.openness": newOpenness,
-                    "performanceRecords.$.behaviour": newBehaviour,
-                    "performanceRecords.$.attitude": newAttitude,
-                    "performanceRecords.$.communication": newCommunication,
-                    "performanceRecords.$.integrity": newIntegrity
-                }
-            }
-        );
-
-        res.status(200).json({
-            message: `Performance Record of salesman with sid ${sid} and year ${year} updated successfully`
-        });
-    } catch(err) {
-        console.log(err);
-        res.status(400).json({error: 'Error updating Performance Record'});
-    }
-});
