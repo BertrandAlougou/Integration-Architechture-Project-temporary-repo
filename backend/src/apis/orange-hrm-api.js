@@ -41,4 +41,56 @@ const storeBonusSalary = async (userId, year, value, accessToken) => {
     }
 };
 
-module.exports = { getAccessToken, storeBonusSalary };
+const getBonusSalary = async(userId, accessToken) => {
+    try{
+        const res = await axios.get(
+            `${apiBaseUrl}/api/v1/employee/${userId}/bonussalary`,
+            { headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/x-www-form-urlencoded' } }
+        );
+        return res.data;
+    }catch (error) {
+        console.error(`Error fetching bonus salary of employee with id ${userId}:`, error);
+        throw error;
+    }
+}
+
+const getEmployeeInformation = async (userId, accessToken) => {
+    try{
+        const res = await axios.get(
+            `${apiBaseUrl}/api/v1/employee/${userId}`,
+            { headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/x-www-form-urlencoded' } }
+        );
+        return res.data;
+    }catch (error) {
+        console.error(`Error fetching employee with id ${userId}:`, error);
+        throw error;
+    }
+};
+
+const getAllEmployeeInformation = async(accessToken) => {
+    try{
+        const res = await axios.get(
+            `${apiBaseUrl}/api/v1/employee/search`,
+            { headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/x-www-form-urlencoded' } }
+        );
+        return res.data;
+    }catch (error) {
+        console.error('Error fetching all employee information:', error);
+        throw error;
+    }
+};
+
+const deleteBonus = async (id,year,accessToken) => {
+    try{
+        const res = await axios.delete(
+            `${apiBaseUrl}/api/v1/employee/${id}/bonussalary?year=${year}`,
+            { headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/x-www-form-urlencoded' } }
+        );
+        return res.data;
+    }catch (error) {
+        console.error(`Error deleting bonus salary with year ${year}:`, error);
+        throw error;
+    }
+}
+
+module.exports = { deleteBonus, getAccessToken, storeBonusSalary, getBonusSalary, getEmployeeInformation, getAllEmployeeInformation };

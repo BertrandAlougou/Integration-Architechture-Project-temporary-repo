@@ -19,9 +19,8 @@ try{
 } else {
     environment = require('../environments/environment.prod.js').default;
 }
-    console.log(environment);
 }catch (e) {
-    console.log(`Error: ${e}`);
+    console.log(`Error with Environment: ${e}`);
 }
 
 app.set('environment', environment);
@@ -304,12 +303,14 @@ app.get('/salesman/:sid/records', async (req, res) => {
     }
 });
 
-const {getAccessToken, storeBonusSalary} = require('./apis/orange-hrm-api')
+//Orange HRM Express routes
+const {getAccessToken, storeBonusSalary, getEmployeeInformation,
+        getAllEmployeeInformation, getBonusSalary, deleteBonus} = require('./apis/orange-hrm-api')
 const user = require("./models/User");
 const users = require("./data/users");
 
 // directly store a bonus for a specific salesman
-app.post('/bonus/:sid/:year/:value', async (req, res) => {
+app.post('/orangeHRM/bonus/:sid/:year/:value', async (req, res) => {
     const { sid,year,value } = req.params;
     const accessToken = await getAccessToken(users[1].username, users[1].password);
 
@@ -317,13 +318,79 @@ app.post('/bonus/:sid/:year/:value', async (req, res) => {
     res.status(200).json({bonusSalary});
 });
 
-const {getAllAccounts} = require('./apis/open-crx-api');
+//delete a bonus of a specific salesMan by year
+app.delete('/orangeHRM/bonus/:id/:year', async (req, res) => {
+    const {id, year} = req.params;
+    const accessToken = await getAccessToken(users[1].username, users[1].password);
+    const removed = await deleteBonus(id, year, accessToken);
+
+    res.status(200).json({message: `Deleted bonus of salesman with id ${id} and year ${year} successfully.`});
+})
+
+
+//get a bonus of a specific salesman
+app.get('/orangeHRM/bonus/:sid', async (req, res) => {
+    const { sid } = req.params;
+    const accessToken = await getAccessToken(users[1].username, users[1].password);
+
+    const bonusSalary = await getBonusSalary(sid,accessToken);
+    res.status(200).json({bonusSalary});
+});
+
+//get Salesman Information of a specific salesman
+app.get('/orangeHRM/employee/:sid', async (req, res) => {
+    const { sid } = req.params;
+    const accessToken = await getAccessToken(users[1].username, users[1].password);
+
+    const employee = await getEmployeeInformation(sid,accessToken);
+    res.status(200).json({employee});
+});
+
+//get all Salesman Information
+app.get('/orangeHRM/employee', async (req, res) => {
+    const accessToken = await getAccessToken(users[1].username, users[1].password);
+
+    const employees = await getAllEmployeeInformation(accessToken);
+    res.status(200).json({employees});
+})
+
+// OpenCRX Express Routes
+const {getAllAccounts, getAllProducts, getSpecificAccount,
+        getAllSalesOrders, getSpecificSalesOrder} = require('./apis/open-crx-api');
+// const {getSalesmanInfo} = require("./controllers/salesman-controller");
 
 // get the salesman and accounts from OpenCRX
 app.get('/openCRX/data', async (req, res) => {
     const accounts = await getAllAccounts();
     res.status(200).json({accounts});
-})
+});
+
+//get all Products
+app.get('/openCRX/products', async (req, res) => {
+    const products = await getAllProducts();
+    res.status(200).json({products});
+});
+
+// get Specific salesman or account
+app.get('/openCRX/data/:id', async (req, res) => {
+    const {id} = req.params;
+    const account = await getSpecificAccount(id);
+    res.status(200).json({account});
+});
+
+// get all Sales Orders
+app.get('/openCRX/salesOrder', async (req, res) => {
+    const orders = await getAllSalesOrders();
+    res.status(200).json({orders});
+});
+
+// get specific Sales Order
+app.get('/openCRX/salesOrder/:id', async (req, res) => {
+    const {id} = req.params;
+    const order = await getSpecificSalesOrder(id);
+    res.status(200).json({order});
+});
+
 
 
 // Invoke service to process the users
@@ -336,7 +403,7 @@ const start = async () => {
 
 
 
-
+/*
 // Swagger configuration
 const swaggerOptions = {
     swaggerDefinition: {
@@ -361,6 +428,5 @@ const swaggerDocs = swaggerJsdoc(swaggerOptions);
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocs));
 
 // Your API routes go here
-
-
+*/
 
