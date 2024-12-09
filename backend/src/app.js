@@ -303,10 +303,105 @@ app.get('/salesman/:sid/records', async (req, res) => {
     }
 });
 
+//Update a salesman
+app.patch('/salesman/:sid', async (req, res) => {
+    const { sid } = req.params;
+    const { firstname, lastname } = req.body;
+
+    if(!sid){
+        return res.status(400).json({error: 'Sid is missing'});
+    }
+
+    const update = {};
+    if(firstname) update.firstname = firstname;
+    if(lastname) update.lastname = lastname;
+
+    try{
+        const db = req.app.get('db');
+        const collection = await db.collection('salesman');
+
+        const salesman = await collection.findOne({ sid });
+        if(!salesman){
+            return res.status(400).json({error: `Salesman with sid ${sid} not found.`});
+        }
+
+        const newFirstname = firstname !== '' && firstname !== undefined ? firstname : salesman.firstname;
+        const newLastname = lastname !== '' && lastname !== undefined ? lastname : salesman.lastname;
+
+
+        collection.updateOne(
+            {sid},
+            { $set:
+                    {
+                        firstname: newFirstname,
+                        lastname: newLastname
+                    }
+            }
+        );
+
+        res.status(200).json({message: `Salesman with sid ${sid} updated successfully`});
+    }catch (err) {
+        console.log(err);
+        res.status(400).json({error: 'Error updating Salesman:', err: err});
+    }
+});
+
+//update a specific Performance record of a specific Salesman
+app.patch('/salesman/:sid/record/:year', async (req, res) => {
+    const { sid, year } = req.params;
+    const { leadership, openness, behaviour,
+        attitude, communication, integrity} = req.body;
+
+    try {
+        const db = req.app.get('db');
+        const collection = db.collection('salesman');
+
+        const salesman = await collection.findOne({ sid });
+        if(!salesman){
+            return res.status(400).json({error: `Salesman with sid ${sid} not found.`});
+        }
+
+        const record = salesman.performanceRecords.findIndex(record => record.year === year);
+        console.log(record);
+        if(record === -1){
+            return res.status(400).json({error: `Salesman with sid ${sid} has no Performance Record of year: ${year}.`});
+        }
+
+        const newLeadership = leadership !== '' && leadership !== undefined ? leadership : salesman.performanceRecords.leadership;
+        const newOpenness = openness !== '' && openness !== undefined ? openness : salesman.performanceRecords.openness;
+        const newBehaviour = behaviour !== '' && behaviour !== undefined ? behaviour : salesman.performanceRecords.behaviour;
+        const newAttitude = attitude !== '' && attitude !== undefined ? attitude : salesman.performanceRecords.attitude;
+        const newCommunication = communication !== '' && communication !== undefined ? communication : salesman.performanceRecords.communication;
+        const newIntegrity = integrity !== '' && integrity !== undefined ? integrity : salesman.performanceRecords.integrity;
+
+        collection.updateOne(
+            {sid: sid, "performanceRecords.year" : year},
+            {$set: {
+                    "performanceRecords.$.leadership": newLeadership,
+                    "performanceRecords.$.openness": newOpenness,
+                    "performanceRecords.$.behaviour": newBehaviour,
+                    "performanceRecords.$.attitude": newAttitude,
+                    "performanceRecords.$.communication": newCommunication,
+                    "performanceRecords.$.integrity": newIntegrity
+                }
+            }
+        );
+
+        res.status(200).json({
+            message: `Performance Record of salesman with sid ${sid} and year ${year} updated successfully`
+        });
+    } catch(err) {
+        console.log(err);
+        res.status(400).json({error: 'Error updating Performance Record'});
+    }
+});
+
+
+
 //Orange HRM Express routes
 const {getAccessToken, storeBonusSalary, getEmployeeInformation,
         getAllEmployeeInformation, getBonusSalary, deleteBonus} = require('./apis/orange-hrm-api')
-const user = require("./models/User");
+//const user = require("./models/User");
 const users = require("./data/users");
 
 // directly store a bonus for a specific salesman
@@ -325,7 +420,7 @@ app.delete('/orangeHRM/bonus/:id/:year', async (req, res) => {
     const removed = await deleteBonus(id, year, accessToken);
 
     res.status(200).json({message: `Deleted bonus of salesman with id ${id} and year ${year} successfully.`});
-})
+});
 
 
 //get a bonus of a specific salesman
@@ -385,11 +480,11 @@ app.get('/openCRX/salesOrder', async (req, res) => {
 });
 
 // get specific Sales Order
-app.get('/openCRX/salesOrder/:id', async (req, res) => {
-    const {id} = req.params;
-    const order = await getSpecificSalesOrder(id);
-    res.status(200).json({order});
-});
+        app.get('/openCRX/salesOrder/:id', async (req, res) => {
+            const {id} = req.params;
+            const order = await getSpecificSalesOrder(id);
+            res.status(200).json({order});
+        });
 
 
 
