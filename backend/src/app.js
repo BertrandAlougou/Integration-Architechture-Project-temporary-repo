@@ -266,6 +266,35 @@ app.get('/salesman/:sid', async (req, res) => {
     }
 });
 
+//get a specific record of a specific salesman
+app.get('/salesman/:sid/record/:year', async (req, res) => {
+    const { sid, year } = req.params;
+    if(!sid || !year){
+        return res.status(400).json({error: 'Parameter is missing'});
+    }
+
+    try {
+        const db = req.app.get('db');
+        const collection = await db.collection('salesman');
+
+        const salesman = await collection.findOne({ sid });
+        if(!salesman){
+            return res.status(400).json({error: 'Salesman with sid ${sid} not found.'});
+        }
+
+        const record = salesman.performanceRecords.find(record => record.year === year);
+        if(!record){
+            return res.status(400).json({error: `Salesman with sid ${sid} has no record of year: ${year}`});
+        }
+
+        res.status(200).json(record);
+
+    } catch (err) {
+        res.status(400).json({error: 'Error getting Performance Record:', err: err});
+    }
+});
+
+
 // Get all salesmen
 app.get('/salesmen', async (req, res) => {
     try {
