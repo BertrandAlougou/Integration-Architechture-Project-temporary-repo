@@ -2,7 +2,7 @@
 
 const axios = require('axios');
 
-const baseURL = 'https://sepp-crm.inf.h-brs.de/opencrx-rest-CRX';
+const baseURL = 'http://localhost:8887/opencrx-core-CRX';
 
 const credentials = {
     username: 'guest',
@@ -81,4 +81,6 @@ const getSpecificSalesOrder = async (id) => {
     }
 }
 
+
 module.exports = { getAllAccounts, getSpecificAccount, getAllProducts, getAllSalesOrders, getSpecificSalesOrder };
+

@@ -1,4 +1,4 @@
-# *Integration Architectures* MEAN-Template
+ run # *Integration Architectures* MEAN-Template
 
 This template is meant to support students getting started with the Integration Architectures project.
 
@@ -11,7 +11,6 @@ This template is meant to support students getting started with the Integration 
  
     __!!! Important: On Windows (and maybe also other operating systems) it is necessary to reboot the device after this
     step, to refresh the PATH and make `node` commands available in shell.__
-
 
  2. Access to a **MongoDB** server is necessary. If you don't have one already, you should download the community server at:
     https://www.mongodb.com/try/download/community .
