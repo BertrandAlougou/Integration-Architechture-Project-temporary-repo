@@ -69,16 +69,25 @@ const getAllSalesOrders = async () => {
 }
 
 const getSpecificSalesOrder = async (id) => {
-    try{
+    try {
+        const encodedId = encodeURIComponent(id); // URL encode the ID
         const response = await axios.get(
-            `${baseURL}/org.opencrx.kernel.contract1/provider/CRX/segment/Standard/salesOrder/${id}`,
+            `${baseURL}/org.opencrx.kernel.contract1/provider/CRX/segment/Standard/salesOrder/${encodedId}`,
             config
-        )
+        );
         return response.data;
-    }catch (error) {
-        console.error(`Error fetching OpenCRX sales order with id ${id}`, error);
-        throw error;
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            // Handle AxiosError specifically
+            const status = error.response ? error.response.status : 'Unknown';
+            const message = error.message;
+            console.error(`Error fetching OpenCRX sales order with id ${id}, Status: ${status}, Message: ${message}`);
+            throw new Error(`OpenCRX API Error: Status: ${status}, Message: ${message}`);
+        } else {
+            console.error(`Error fetching OpenCRX sales order with id ${id}`, error);
+            throw error;
+        }
     }
-}
+};
 
 module.exports = { getAllAccounts, getSpecificAccount, getAllProducts, getAllSalesOrders, getSpecificSalesOrder };

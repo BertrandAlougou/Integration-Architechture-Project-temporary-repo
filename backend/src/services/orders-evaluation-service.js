@@ -1,5 +1,6 @@
 //orders-evaluation service
 const { getAllSalesOrders, getSpecificSalesOrder, getAllProducts, getSpecificAccount } = require('../apis/open-crx-api');
+const axios = require('axios');
 
 const rankingMultipliers = {
     "excellent": 35,
@@ -22,8 +23,10 @@ const getOrdersForSalesman = async (salesmanId) => {
         const relevantOrders = salesOrders.objects.filter(order => {
             // Filter orders based on salesmanId (you might need to adjust this logic)
             // Example: order.assignedTo === salesmanId
-            return true; // Replace with your actual filtering logic.
+            return true; // Replace with the actual filtering logic.
         });
+
+
 
         const orders = [];
         for (const order of relevantOrders) {
@@ -43,9 +46,16 @@ const getOrdersForSalesman = async (salesmanId) => {
             });
         }
         return orders;
-    } catch (error) {
-        console.error('Error fetching orders:', error);
-        throw error;
+
+    }  catch (error) {
+        if (axios.isAxiosError(error)) {
+            // Handle AxiosError specifically
+            throw new Error(`OpenCRX API Error: ${error.message}, Status: ${error.response ? error.response.status : 'Unknown'}`);
+        } else {
+            // Handle other errors
+            console.error('Error fetching orders:', error);
+            throw error;
+        }
     }
 };
 

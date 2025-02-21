@@ -8,6 +8,8 @@ const { initMockedMongoDB, resetMockedMongoDB, closeMockedMongoDB } = require('.
 const ordersEvaluationService = require('../../src/services/orders-evaluation-service');
 const openCrxApi = require('../../src/apis/open-crx-api');
 
+//const axios = require('axios');
+
 describe('orders-evaluation-service unit-tests', function () {
     let db;
     let getAllSalesOrdersStub, getSpecificSalesOrderStub, getAllProductsStub, getSpecificAccountStub;
@@ -27,7 +29,7 @@ describe('orders-evaluation-service unit-tests', function () {
 
     describe('getOrdersForSalesman', function () {
         it('should fetch and calculate orders correctly', async function () {
-            // Mock OpenCRX API calls
+            // Mock OpenCRX API calls to throw AxiosError
             getAllSalesOrdersStub = sinon.stub(openCrxApi, 'getAllSalesOrders').resolves({
                 objects: [{ identity: 'order1' }, { identity: 'order2' }]
             });
