@@ -1,17 +1,14 @@
-/**
- * this model specifies the format of the salesman to be stored in the mongodb
- * @param {string} firstname
- * @param {string} lastname
- * @param {int} sid
- * @param {Array} records
- */
-class Salesman{
-    constructor(firstname, lastname, sid) {
-        this.firstname = firstname;
-        this.lastname = lastname;
-        this.sid = sid;
-        this.records = [];
-    }
-}
+const mongoose = require('mongoose');
+
+// Salesman Schema
+const SalesmanSchema = new mongoose.Schema({
+    firstname: { type: String, required: true },
+    lastname: { type: String, required: true },
+    sid: { type: Number, required: true, unique: true },
+    records: [{ type: mongoose.Schema.Types.ObjectId, ref: 'SocialPerformanceRecord' }],
+});
+
+// Salesman Model
+const Salesman = mongoose.model('Salesman', SalesmanSchema);
 
 module.exports = Salesman;
