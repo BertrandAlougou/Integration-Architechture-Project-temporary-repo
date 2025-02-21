@@ -64,7 +64,11 @@ MongoClient.connect('mongodb://' + db_credentials + environment.db.host + ':' + 
     app.listen(environment.port, () => {
         console.log('Webserver started.');
     });
-});
+})
+.catch(err => {
+        console.error('MongoDB connection error:', err);
+        process.exit(-1); //Stop the app if DB fails to connect
+    });
 
 // Database initialization
 async function initDb(db) {
