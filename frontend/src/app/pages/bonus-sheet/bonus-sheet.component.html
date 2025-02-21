@@ -1,0 +1,43 @@
+<div *ngIf="bonusData">
+    <h2>Bonus Computation Sheet</h2>
+    <p>Name: {{ bonusData.masterData.firstname }} {{ bonusData.masterData.lastname }}</p>
+    <p>Employee ID: {{ bonusData.masterData.sid }}</p>
+    <p>Department: {{ bonusData.masterData.department }}</p>
+    <p>Year of Performance: {{ bonusData.masterData.performanceYear }}</p>
+
+    <h3>Orders Evaluation</h3>
+    <table border="1">
+        <thead>
+        <tr>
+            <th>Product</th>
+            <th>Client</th>
+            <th>Ranking</th>
+            <th>Items</th>
+            <th>Bonus</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let order of bonusData.orders">
+            <td>{{ order.product }}</td>
+            <td>{{ order.client }}</td>
+            <td>{{ order.ranking }}</td>
+            <td>{{ order.items }}</td>
+            <td>{{ order.bonus }}</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <h3>Social Performance Evaluation</h3>
+    <p>Leadership: {{ bonusData.bonus.leadership }}</p>
+    <p>Openness: {{ bonusData.bonus.openness }}</p>
+    <p>Behaviour: {{ bonusData.bonus.behaviour }}</p>
+    <p>Attitude: {{ bonusData.bonus.attitude }}</p>
+    <p>Communication: {{ bonusData.bonus.communication }}</p>
+    <p>Integrity: {{ bonusData.bonus.integrity }}</p>
+
+    <h3>Total Bonus: {{ bonusData.totalBonus }}</h3>
+
+    <h3>CEO Remarks:</h3>
+    <p>Good job! Should improve with Dirk Müller! Issues!?</p>
+
+</div>

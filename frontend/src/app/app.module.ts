@@ -18,6 +18,7 @@ import { MenuBarComponent } from './components/menu-bar/menu-bar.component';
 import { ExamplePageComponent } from './pages/example-page/example-page.component';
 import { NotFoundPageComponent } from './pages/not-found-page/not-found-page.component';
 import {MatTableModule} from '@angular/material/table';
+import { BonusSheetComponent} from "./pages/bonus-sheet/bonus-sheet.component"; // Import BonusSheetComponent
 
 @NgModule({
     declarations: [
@@ -27,7 +28,8 @@ import {MatTableModule} from '@angular/material/table';
         LandingPageComponent,
         MenuBarComponent,
         ExamplePageComponent,
-        NotFoundPageComponent
+        NotFoundPageComponent,
+        BonusSheetComponent // Add BonusSheetComponent to declarations
     ],
     imports: [
         BrowserModule,
