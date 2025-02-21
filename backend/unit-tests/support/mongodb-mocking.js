@@ -13,9 +13,9 @@ exports.initMockedMongoDB = async function(){
 
 exports.resetMockedMongoDB = async function(db){
     const collectionNames = (await db.listCollections().toArray()).map(collection => collection.name).filter(collection => !ignoredCollections.includes(collection));
-    collectionNames.forEach(collectionName => {
-        db.collection(collectionName).toJSON().documents.length = 0;
-    });
+    for(const collectionName of collectionNames){
+        await db.collection(collectionName).deleteMany({});
+    }
 }
 
 exports.closeMockedMongoDB = async function(db){
