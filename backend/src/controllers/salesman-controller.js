@@ -2,6 +2,8 @@
 
 const { getAllAccounts } = require('../apis/open-crx-api');
 const { getAllEmployees } = require('../apis/orange-hrm-api');
+const  ordersEvaluationService  = require('../services/orders-evaluation-service');
+const { getAccessToken, storeBonusSalary } = require('../apis/orange-hrm-api');
 
 // Existing function for fetching external data
 const getSalesmanInfo = async (req, res) => {
@@ -14,18 +16,7 @@ const getSalesmanInfo = async (req, res) => {
     }
 };
 
-// controllers/salesman-controller.js
 
-/**
- * Helper function to compute bonus based on a performance score.
- * Here, a simple multiplier is used.
- * @param {number} score - The performance score.
- * @returns {number} - The computed bonus.
- */
-const computeBonus = (score) => {
-    const bonusMultiplier = 100; // example multiplier
-    return score * bonusMultiplier;
-};
 
 /**
  * Create a new salesman.
@@ -324,6 +315,9 @@ const getBonusSheet = async (req, res) => {
         const db = req.app.get('db');
         const collection = db.collection('salesman');
         const salesman = await collection.findOne({ sid });
+        const orders = await ordersEvaluationService.getOrdersForSalesman(sid);
+        const orderBonus = ordersEvaluationService.calculateTotalOrderBonus(orders);
+
         if (!salesman) {
             return res.status(404).json({ error: `Salesman with sid ${sid} not found.` });
         }
@@ -348,10 +342,17 @@ const getBonusSheet = async (req, res) => {
             department: salesman.department || "N/A",
             performanceYear: latestRecord.year
         };
+
+        const totalBonus = Object.values(bonusComputation).reduce((a, b) => a + b, 0) + orderBonus;
+        //const accessToken = await getAccessToken("alougou_ngasse", "*Safb02da42Demo$"  );
+        await storeBonusSalary(salesman.sid, totalBonus);
         res.status(200).json({
             masterData,
             bonus: bonusComputation,
-            performanceRecord: latestRecord
+            performanceRecord: latestRecord,
+            orderBonus,
+            totalBonus
+            //accessToken
         });
     } catch (error) {
         console.error('Error computing bonus:', error);
