@@ -1,5 +1,5 @@
 /**
- * this model specifies the format of the social performancerecord to be stored in the mongodb
+ * this model specifies the format of the social performance record to be stored in the mongodb
  * @param {int} leadership
  * @param {int} openness
  * @param {int} behaviour
